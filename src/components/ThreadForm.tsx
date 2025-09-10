@@ -1,18 +1,21 @@
-// src/components/ThreadForm.tsx
-import { useState } from "react";
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useForum } from "../context/ForumContext";
 import type { Thread, QNAThread } from "../types/types";
 import { useNavigate } from "react-router-dom";
+import { useUser } from "../context/UserContext";
 
 const ThreadForm = () => {
   const { addThread } = useForum();
+  const { currentUser } = useUser();
   const navigate = useNavigate();
 
   const [title, setTitle] = useState("");
-  const [author, setAuthor] = useState("");
   const [content, setContent] = useState("");
   const [category, setCategory] = useState<"general" | "QNA">("general");
+
+  if (!currentUser) {
+    return <p>Du måste vara inloggad för att skapa en tråd.</p>;
+  }
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -22,13 +25,10 @@ const ThreadForm = () => {
       title,
       content,
       category,
-      creationDate: new Date().toISOString().split('T')[0],
-      creator: {
-        id: crypto.randomUUID(),
-        username: author,
-        email: "",
-      },
+      creationDate: new Date().toISOString(),
+      creator: currentUser,
       comments: [],
+      locked: false,
     };
 
     if (category === "QNA") {
@@ -47,7 +47,6 @@ const ThreadForm = () => {
     }
 
     setTitle("");
-    setAuthor("");
     setContent("");
     setCategory("general");
 
@@ -65,17 +64,6 @@ const ThreadForm = () => {
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            required
-          />
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="author">Författare</label>
-          <input
-            id="author"
-            type="text"
-            value={author}
-            onChange={(e) => setAuthor(e.target.value)}
             required
           />
         </div>

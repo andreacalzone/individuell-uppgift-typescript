@@ -1,46 +1,63 @@
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useState, useEffect } from "react";
 import type { User } from "../types/types";
-
-// Sample users - simulate being logged in as one of these
-const sampleUsers: User[] = [
-  {
-    id: "user-1",
-    username: "CurrentUser",
-    email: "currentuser@example.com"
-  },
-  {
-    id: "user-2",
-    username: "TestUser",
-    email: "testuser@example.com"
-  },
-  {
-    id: "user-3",
-    username: "ForumUser",
-    email: "forumuser@example.com"
-  }
-];
+import { saveToStorage, loadFromStorage } from "../utils/storage";
 
 type UserContextType = {
-  currentUser: User;
-  switchUser: (userId: string) => void;
-  availableUsers: User[];
+  currentUser: User | null;
+  register: (username: string, password: string, email?: string) => boolean;
+  login: (username: string, password: string) => boolean;
+  logout: () => void;
 };
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
 export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Default to the first sample user
-  const [currentUser, setCurrentUser] = useState<User>(sampleUsers[0]);
+  const [users, setUsers] = useState<User[]>(() =>
+    loadFromStorage<User[]>("users", [])
+  );
+  const [currentUser, setCurrentUser] = useState<User | null>(() =>
+    loadFromStorage<User | null>("currentUser", null)
+  );
 
-  const switchUser = (userId: string) => {
-    const user = sampleUsers.find(u => u.id === userId);
-    if (user) {
-      setCurrentUser(user);
+  useEffect(() => {
+    saveToStorage("users", users);
+  }, [users]);
+
+  useEffect(() => {
+    saveToStorage("currentUser", currentUser);
+  }, [currentUser]);
+
+  const register = (username: string, password: string, email?: string): boolean => {
+    if (users.some(u => u.username === username)) {
+      return false; // användarnamn upptaget
     }
+    const newUser: User = {
+      id: crypto.randomUUID(),
+      username,
+      password,
+      email,
+      isModerator: false,
+    };
+    setUsers(prev => [...prev, newUser]);
+    setCurrentUser(newUser);
+    return true;
+  };
+
+  const login = (username: string, password: string): boolean => {
+    const foundUser = users.find(u => u.username === username && u.password === password);
+    if (foundUser) {
+      setCurrentUser(foundUser);
+      return true;
+    }
+    return false;
+  };
+
+  const logout = () => {
+    setCurrentUser(null);
   };
 
   return (
-    <UserContext.Provider value={{ currentUser, switchUser, availableUsers: sampleUsers }}>
+    <UserContext.Provider value={{ currentUser, register, login, logout }}>
       {children}
     </UserContext.Provider>
   );

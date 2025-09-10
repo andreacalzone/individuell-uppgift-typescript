@@ -5,14 +5,23 @@ import type { Comment } from '../types/types'
 import { useParams } from 'react-router-dom'
 
 const CommentForm = () => {
-  const { addComment } = useForum()
+  const { addComment, getThreadById } = useForum()
   const { currentUser } = useUser()
   const { id } = useParams<{ id: string }>();
 
   const [content, setContent] = useState('')
+
+  if (!currentUser) {
+    return <p>Du måste vara inloggad för att kommentera.</p>;
+  }
   
-  if(!id) {
+  if (!id) {
     return <p>No thread ID found</p>
+  }
+
+  const thread = getThreadById(id)
+  if (thread?.locked) {
+    return <p>Denna tråd är låst och kan inte kommenteras.</p>
   }
   
   const handleSubmit = (e: FormEvent) => {
@@ -23,7 +32,7 @@ const CommentForm = () => {
       threadId: id,
       author: currentUser.username,
       content: content,
-      creationDate: new Date().toISOString().split('T')[0],
+      creationDate: new Date().toISOString(),
       replies: []
     }
     addComment(id, comment)

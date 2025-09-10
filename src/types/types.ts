@@ -1,7 +1,9 @@
 export type User = {
   id: string;
   username: string;
-  email: string;
+  password: string;
+  isModerator: boolean;
+  email?: string;
 };
 
 export type Comment = {
@@ -22,6 +24,7 @@ export type Thread = {
   creator: User;
   creationDate: string;
   comments: Comment[];
+  locked: boolean;
 };
 
 export type QNAThread = Thread & {

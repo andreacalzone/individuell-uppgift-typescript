@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom'
 import { useUser } from '../context/UserContext'
 
 const Navbar = () => {
-  const { currentUser, switchUser, availableUsers } = useUser();
-  const [showUserMenu, setShowUserMenu] = useState(false);
+  const { currentUser, logout } = useUser()
+  const [showUserMenu, setShowUserMenu] = useState(false)
 
   return (
     <nav className='navbar'>
@@ -15,38 +15,21 @@ const Navbar = () => {
       </div>
       
       <div className='navbar-center'>
-        <button className='navbar-btn'>Sök</button>
         <Link to='/create' className='navbar-btn create-btn'>Skapa ny tråd</Link>
       </div>
       
       <div className='navbar-user'>
-        <div className='user-menu'>
-          <button 
-            className='navbar-user-icon'
-            onClick={() => setShowUserMenu(!showUserMenu)}
-          >
-            <img src='../public/UserIcon.svg' alt="User" />
-          </button>
-          
-          {showUserMenu && (
-            <div className='user-dropdown'>
-              <div className='dropdown-header'>Switch User (Demo)</div>
-              {availableUsers.map(user => (
-                <button
-                  key={user.id}
-                  className={`user-option ${user.id === currentUser.id ? 'active' : ''}`}
-                  onClick={() => {
-                    switchUser(user.id);
-                    setShowUserMenu(false);
-                  }}
-                >
-                  {user.username}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        <button className='navbar-btn logout-btn'>Logga ut</button>
+        {!currentUser ? (
+          <>
+            <Link to='/login' className='navbar-btn'>Logga in</Link>
+            <Link to='/register' className='navbar-btn'>Registrera</Link>
+          </>
+        ) : (
+          <>
+            <span className='navbar-username'>Hej, {currentUser.username}</span>
+            <button className='navbar-btn logout-btn' onClick={logout}>Logga ut</button>
+          </>
+        )}
       </div>
     </nav>
   )

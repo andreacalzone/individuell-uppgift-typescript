@@ -1,53 +1,43 @@
-import React, { useState } from 'react';
-import { useUser } from '../context/UserContext';
+import React, { useState } from 'react'
+import { useUser } from '../context/UserContext'
+import { useNavigate } from 'react-router-dom'
 
-const LoginForm: React.FC = () => {
-  const [username, setUsername] = useState('');
-  const [email, setEmail] = useState('');
-  const { login } = useUser();
+const LoginForm = () => {
+  const { login } = useUser()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const navigate = useNavigate()
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (username.trim() && email.trim()) {
-      login(username.trim(), email.trim());
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    const success = login(email, password)
+    if (success) {
+      navigate('/')
+    } else {
+      alert('Fel email eller lösenord!')
     }
-  };
+  }
 
   return (
-    <div className="login-form-overlay">
-      <div className="login-form-container">
-        <h2>Welcome to the Forum</h2>
-        <p>Please enter your details to continue</p>
-        <form onSubmit={handleSubmit} className="login-form">
-          <div className="login-input-group">
-            <label htmlFor="username">Username</label>
-            <input
-              type="text"
-              id="username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="Enter your username"
-              required
-            />
-          </div>
-          <div className="login-input-group">
-            <label htmlFor="email">Email</label>
-            <input
-              type="email"
-              id="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Enter your email"
-              required
-            />
-          </div>
-          <button type="submit" className="login-submit-btn">
-            Continue
-          </button>
-        </form>
-      </div>
-    </div>
-  );
-};
+    <form onSubmit={handleSubmit} className="auth-form">
+      <h2>Logga in</h2>
+      <input 
+        type="email" 
+        placeholder="Email" 
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        required 
+      />
+      <input 
+        type="password" 
+        placeholder="Lösenord" 
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        required 
+      />
+      <button type="submit">Logga in</button>
+    </form>
+  )
+}
 
-export default LoginForm;
+export default LoginForm
