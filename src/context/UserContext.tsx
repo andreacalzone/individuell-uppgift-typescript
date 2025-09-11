@@ -12,9 +12,24 @@ type UserContextType = {
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
 export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [users, setUsers] = useState<User[]>(() =>
-    loadFromStorage<User[]>("users", [])
-  );
+  const [users, setUsers] = useState<User[]>(() => {
+    const storedUsers = loadFromStorage<User[]>("users", []);
+    
+    // Lägg till admin-användare om den inte redan finns
+    if (!storedUsers.some(u => u.username === "admin")) {
+      const adminUser: User = {
+        id: "admin-id",
+        username: "admin",
+        password: "admin123",
+        email: "admin@example.com",
+        isModerator: true,
+      };
+      return [adminUser, ...storedUsers];
+    }
+    
+    return storedUsers;
+  });
+  
   const [currentUser, setCurrentUser] = useState<User | null>(() =>
     loadFromStorage<User | null>("currentUser", null)
   );
@@ -29,7 +44,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const register = (username: string, password: string, email?: string): boolean => {
     if (users.some(u => u.username === username)) {
-      return false; // användarnamn upptaget
+      return false;
     }
     const newUser: User = {
       id: crypto.randomUUID(),

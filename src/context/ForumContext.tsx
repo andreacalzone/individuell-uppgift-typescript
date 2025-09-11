@@ -14,6 +14,7 @@ type ForumContextType = {
   lockThread: (threadId: string) => void;
   unlockThread: (threadId: string) => void;
   editThread: (threadId: string, newContent: string) => void;
+  editComment: (threadId: string, commentId: string, newContent: string) => void; // NY
   deleteThread: (threadId: string) => void;
   deleteComment: (threadId: string, commentId: string) => void;
   markAsAnswer: (threadId: string, commentId: string) => void;
@@ -26,10 +27,6 @@ export const ForumProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const { currentUser } = useUser();
   const [threads, setThreads] = useState<Thread[]>(() => {
     const stored = loadFromStorage<Thread[]>("threads", []);
-    if (stored.length === 0) {
-      saveToStorage("threads", sampleThreads);
-      return sampleThreads;
-    }
     return stored;
   });
 
@@ -41,6 +38,11 @@ export const ForumProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (!user) return false;
     return thread.creator.id === user.id || user.isModerator;
   };
+
+  const hasCommentPermission = (comment: Comment, user: User | null) => {
+  if (!user) return false;
+  return comment.author === user.id || user.isModerator;
+};
 
   // ✅ Lägga till tråd
   const addThread = (thread: Thread) => {
@@ -133,37 +135,63 @@ export const ForumProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // ✅ Radera kommentar (skapare eller moderator)
   const deleteComment = (threadId: string, commentId: string) => {
-    const removeComment = (comments: Comment[]): Comment[] => {
-      return comments
-        .filter((c) => !(c.id === commentId && (currentUser?.id === c.author || currentUser?.isModerator)))
-        .map((c) => ({
-          ...c,
-          replies: c.replies ? removeComment(c.replies) : []
-        }));
-    };
-
-    setThreads((prev) =>
-      prev.map((t) => (t.id === threadId ? { ...t, comments: removeComment(t.comments) } : t))
-    );
+  const removeComment = (comments: Comment[]): Comment[] => {
+    return comments
+      .filter((c) => {
+        const thread = threads.find(t => t.id === threadId);
+        const comment = thread?.comments.find(com => com.id === commentId);
+        return !(c.id === commentId && hasCommentPermission(comment!, currentUser));
+      })
+      .map((c) => ({
+        ...c,
+        replies: c.replies ? removeComment(c.replies) : []
+      }));
   };
+
+  setThreads((prev) =>
+    prev.map((t) => (t.id === threadId ? { ...t, comments: removeComment(t.comments) } : t))
+  );
+};
+
+// ✅ Editera kommentar (skapare eller moderator)
+const editComment = (threadId: string, commentId: string, newContent: string) => {
+  const editCommentRecursive = (comments: Comment[]): Comment[] => {
+    return comments.map((c) => {
+      if (c.id === commentId && hasCommentPermission(c, currentUser)) {
+        return { ...c, content: newContent };
+      } else if (c.replies && c.replies.length > 0) {
+        return { ...c, replies: editCommentRecursive(c.replies) };
+      }
+      return c;
+    });
+  };
+
+  setThreads((prev) =>
+    prev.map((t) =>
+      t.id === threadId ? { ...t, comments: editCommentRecursive(t.comments) } : t
+    )
+  );
+};
 
   // ✅ Markera kommentar som svar (endast QNA och skaparen av tråden)
   const markAsAnswer = (threadId: string, commentId: string) => {
-    setThreads((prev) =>
-      prev.map((t) => {
-        if (t.id === threadId && t.category === "QNA" && currentUser?.id === t.creator.id) {
-          const qnaThread: QNAThread = {
-            ...t,
-            category: "QNA",
-            isAnswered: true,
-            commentAnswerId: commentId
-          };
-          return qnaThread;
-        }
-        return t;
-      })
-    );
-  };
+  setThreads((prev) =>
+    prev.map((t) => {
+      if (t.id === threadId && 
+          t.category === "QNA" && 
+          currentUser?.id === t.creator.id) {
+        const qnaThread: QNAThread = {
+          ...t,
+          category: "QNA",
+          isAnswered: true,
+          commentAnswerId: commentId
+        };
+        return qnaThread;
+      }
+      return t;
+    })
+  );
+};
 
   const getThreadById = (id: string) => threads.find((t) => t.id === id);
 
@@ -177,6 +205,7 @@ export const ForumProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         lockThread,
         unlockThread,
         editThread,
+        editComment,
         deleteThread,
         deleteComment,
         markAsAnswer,

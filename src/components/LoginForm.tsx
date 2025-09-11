@@ -1,20 +1,21 @@
-import React, { useState } from 'react'
+// src/pages/LoginForm.tsx
+import { useState } from 'react'
 import { useUser } from '../context/UserContext'
 import { useNavigate } from 'react-router-dom'
 
 const LoginForm = () => {
   const { login } = useUser()
-  const [email, setEmail] = useState('')
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const navigate = useNavigate()
 
-  const handleSubmit = (e) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    const success = login(email, password)
+    const success = login(username, password)
     if (success) {
       navigate('/')
     } else {
-      alert('Fel email eller lösenord!')
+      alert('Fel användarnamn eller lösenord!')
     }
   }
 
@@ -22,10 +23,10 @@ const LoginForm = () => {
     <form onSubmit={handleSubmit} className="auth-form">
       <h2>Logga in</h2>
       <input 
-        type="email" 
-        placeholder="Email" 
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
+        type="text" 
+        placeholder="Användarnamn" 
+        value={username}
+        onChange={(e) => setUsername(e.target.value)}
         required 
       />
       <input 

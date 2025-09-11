@@ -3,6 +3,7 @@ import { useForum } from '../context/ForumContext'
 import { useUser } from '../context/UserContext'
 import type { Comment } from '../types/types'
 import { useParams } from 'react-router-dom'
+import { getTimeAgo } from '../utils/utils';
 
 const CommentForm = () => {
   const { addComment, getThreadById } = useForum()

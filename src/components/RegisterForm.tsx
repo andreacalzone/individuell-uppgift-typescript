@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { useUser } from '../context/UserContext'
 import { useNavigate } from 'react-router-dom'
 
@@ -9,13 +9,13 @@ const RegisterForm = () => {
   const [password, setPassword] = useState('')
   const navigate = useNavigate()
 
-  const handleSubmit = (e) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    const success = register(username, email, password)
+    const success = register(username, password, email)
     if (success) {
       navigate('/')
     } else {
-      alert('Registrering misslyckades, email kan vara upptagen.')
+      alert('Registrering misslyckades, användarnamn kan vara upptaget.')
     }
   }
 
@@ -29,18 +29,18 @@ const RegisterForm = () => {
         onChange={(e) => setUsername(e.target.value)}
         required 
       />
+        <input 
+          type="password" 
+          placeholder="Lösenord" 
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required 
+        />
       <input 
         type="email" 
         placeholder="Email" 
         value={email}
         onChange={(e) => setEmail(e.target.value)}
-        required 
-      />
-      <input 
-        type="password" 
-        placeholder="Lösenord" 
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
         required 
       />
       <button type="submit">Registrera</button>
